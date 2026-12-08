@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
         ]);
 
+        $middleware->trustProxies(at: '*');
+
         // Langue de la réponse (?lang=fr|en ou en-tête Accept-Language)
         $middleware->api(append: [
             SetLocale::class,

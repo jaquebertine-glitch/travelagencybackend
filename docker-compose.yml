@@ -1,0 +1,53 @@
+services:
+  app:
+    build: .
+    image: lotusholidays/backend:latest
+    container_name: lotus-api
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      RUN_MIGRATIONS: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - lotus_storage:/var/www/html/storage
+    networks:
+      - traefik
+      - internal
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.lotus-api.rule=Host(`api.lotus-holidays.com`)
+      - traefik.http.routers.lotus-api.entrypoints=websecure
+      - traefik.http.routers.lotus-api.tls=true
+      - traefik.http.routers.lotus-api.tls.certresolver=letsencrypt
+      - traefik.http.services.lotus-api.loadbalancer.server.port=80
+
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: lotus-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - lotus_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  traefik:
+    external: true
+  internal:
+
+volumes:
+  lotus_storage:
+  lotus_pgdata:
